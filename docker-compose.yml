@@ -1,0 +1,60 @@
+version: '3.8'
+
+services:
+  # FastAPI Backend 서비스
+  backend:
+    build: .
+    container_name: infraviz-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - ENVIRONMENT=development
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    env_file:
+      - .env
+    depends_on:
+      - redis
+    volumes:
+      - ./app:/app/app  # 개발 중 코드 변경사항 반영
+    restart: unless-stopped
+    networks:
+      - infraviz-network
+
+  # Redis 캐시 서비스
+  redis:
+    image: redis:7-alpine
+    container_name: infraviz-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    restart: unless-stopped
+    networks:
+      - infraviz-network
+
+  # PostgreSQL (로컬 개발용 - 선택사항)
+  # Supabase 대신 로컬 DB 사용 시 활성화
+  # postgres:
+  #   image: postgres:15-alpine
+  #   container_name: infraviz-postgres
+  #   ports:
+  #     - "5432:5432"
+  #   environment:
+  #     POSTGRES_DB: infraviz
+  #     POSTGRES_USER: postgres
+  #     POSTGRES_PASSWORD: password
+  #   volumes:
+  #     - postgres_data:/var/lib/postgresql/data
+  #   restart: unless-stopped
+  #   networks:
+  #     - infraviz-network
+
+volumes:
+  redis_data:
+  # postgres_data:  # 로컬 PostgreSQL 사용 시 활성화
+
+networks:
+  infraviz-network:
+    driver: bridge
